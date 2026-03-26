@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS — Event Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050508;
+    --surface: #0d0d14;
+    --surface2: #13131e;
+    --accent: #ff3c3c;
+    --accent2: #ff8c42;
+    --gold: #f5c842;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --border: rgba(255,255,255,0.07);
+    --glow: 0 0 40px rgba(255,60,60,0.2);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* NOISE TEXTURE */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events:none; z-index:0;
+  }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed; top:0; left:0; right:0; z-index:100;
+    display: flex; align-items:center; justify-content:space-between;
+    padding: 1.2rem 4rem;
+    background: rgba(5,5,8,0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    letter-spacing: 4px;
+    color: var(--accent);
+  }
+  .nav-logo span { color: var(--text); }
+  .nav-links { display:flex; gap:2.5rem; list-style:none; }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration:none;
+    font-size: 0.78rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+  .nav-links a.active { color: var(--accent); }
+  .nav-cta {
+    background: var(--accent);
+    color: #fff;
+    padding: 0.55rem 1.4rem;
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 600;
+    border: none; cursor:pointer;
+    transition: background 0.2s, transform 0.1s;
+    text-decoration:none;
+  }
+  .nav-cta:hover { background: #e02020; transform: translateY(-1px); }
+
+  /* ─── PAGES ─── */
+  .page { display:none; padding-top: 80px; min-height: 100vh; position:relative; z-index:1; }
+  .page.active { display:block; }
+
+  /* ─── HOME PAGE ─── */
+  .hero {
+    min-height: calc(100vh - 80px);
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: flex-start;
+    padding: 6rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-grid {
+    position: absolute; inset:0;
+    background-image:
+      linear-gradient(rgba(255,60,60,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,60,60,0.05) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridMove 20s linear infinite;
+  }
+  @keyframes gridMove {
+    from { transform: translate(0,0); }
+    to { transform: translate(60px,60px); }
+  }
+  .hero-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 3px;
+    color: var(--accent);
+    background: rgba(255,60,60,0.1);
+    border: 1px solid rgba(255,60,60,0.3);
+    padding: 0.35rem 1rem;
+    margin-bottom: 2rem;
+    text-transform: uppercase;
+  }
+  .hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 12vw, 10rem);
+    line-height: 0.9;
+    letter-spacing: 2px;
+    margin-bottom: 2rem;
+  }
+  .hero h1 .line2 { color: var(--accent); }
+  .hero-sub {
+    font-size: 1.1rem;
+    color: var(--muted);
+    max-width: 480px;
+    line-height: 1.7;
+    margin-bottom: 3rem;
+    font-weight: 300;
+  }
+  .hero-btns { display:flex; gap:1rem; flex-wrap:wrap; }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    padding: 1rem 2.5rem;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 600;
+    border: none; cursor:pointer;
+    transition: all 0.2s;
+    text-decoration:none; display:inline-block;
+  }
+  .btn-primary:hover { background: #e02020; transform: translateY(-2px); box-shadow: var(--glow); }
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    padding: 1rem 2.5rem;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    cursor:pointer;
+    transition: all 0.2s;
+    text-decoration:none; display:inline-block;
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* COUNTDOWN on home */
+  .hero-countdown {
+    position: absolute; bottom:4rem; right:4rem;
+    display:flex; gap:2px;
+    z-index:2;
+  }
+  .cd-unit {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 1.2rem 1.8rem;
+    text-align:center;
+    min-width: 90px;
+  }
+  .cd-unit .num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.5rem;
+    line-height:1;
+    color: var(--accent);
+  }
+  .cd-unit .label {
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top:0.4rem;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* STATS */
+  .stats-bar {
+    display:grid; grid-template-columns: repeat(4,1fr);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    margin: 0 4rem;
+  }
+  .stat-item {
+    padding: 3rem 2rem;
+    border-right: 1px solid var(--border);
+    text-align:center;
+  }
+  .stat-item:last-child { border-right:none; }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4rem;
+    color: var(--accent);
+    line-height:1;
+  }
+  .stat-label {
+    font-size: 0.72rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 0.5rem;
+  }
+
+  /* FEATURED EVENTS */
+  .section { padding: 6rem 4rem; }
+  .section-header {
+    display:flex; align-items:center; gap:2rem;
+    margin-bottom: 3rem;
+  }
+  .section-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    letter-spacing: 1px;
+  }
+  .section-line { flex:1; height:1px; background: var(--border); }
+
+  .events-grid {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 2px;
+  }
+  .event-card {
+    background: var(--surface);
+    padding: 2.5rem;
+    position:relative;
+    overflow:hidden;
+    transition: transform 0.3s;
+    cursor:pointer;
+    border: 1px solid var(--border);
+  }
+  .event-card::before {
+    content:'';
+    position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transform: scaleX(0); transform-origin:left;
+    transition: transform 0.3s;
+  }
+  .event-card:hover { transform: translateY(-4px); }
+  .event-card:hover::before { transform: scaleX(1); }
+  .event-date {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: 1rem;
+  }
+  .event-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    letter-spacing: 1px;
+    margin-bottom: 0.8rem;
+    line-height: 1;
+  }
+  .event-desc {
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+  }
+  .event-meta {
+    display:flex; gap:1.5rem; flex-wrap:wrap;
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .event-meta span { display:flex; align-items:center; gap:0.4rem; }
+  .event-tag {
+    position:absolute; top:1.5rem; right:1.5rem;
+    font-size:0.6rem; letter-spacing:2px; text-transform:uppercase;
+    padding: 0.25rem 0.6rem;
+    background: rgba(255,60,60,0.15);
+    border: 1px solid rgba(255,60,60,0.3);
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ─── EVENTS PAGE ─── */
+  .page-hero {
+    padding: 5rem 4rem 3rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .page-hero-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; letter-spacing:3px;
+    color: var(--accent); text-transform:uppercase;
+    margin-bottom: 1rem;
+  }
+  .page-hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(4rem, 8vw, 7rem);
+    letter-spacing: 2px;
+    line-height: 0.9;
+  }
+  .page-hero p { color:var(--muted); margin-top:1.5rem; max-width:500px; font-size:0.95rem; line-height:1.7; }
+
+  .filter-bar {
+    padding: 2rem 4rem;
+    display:flex; gap:1rem; flex-wrap:wrap;
+    border-bottom: 1px solid var(--border);
+  }
+  .filter-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 0.5rem 1.2rem;
+    font-size: 0.72rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor:pointer;
+    transition: all 0.2s;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .filter-btn:hover, .filter-btn.active {
+    border-color: var(--accent); color: var(--accent);
+    background: rgba(255,60,60,0.05);
+  }
+
+  .events-list { padding: 3rem 4rem; display:grid; gap:2px; }
+  .event-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display:grid;
+    grid-template-columns: 120px 1fr auto;
+    align-items:center;
+    gap:2rem; padding: 2rem 2.5rem;
+    transition: all 0.2s;
+    cursor:pointer;
+  }
+  .event-row:hover { background: var(--surface2); border-color: rgba(255,60,60,0.2); }
+  .event-row-date {
+    text-align:center;
+    font-family: 'Bebas Neue', sans-serif;
+  }
+  .event-row-date .day { font-size: 3rem; line-height:1; color:var(--accent); }
+  .event-row-date .month { font-size: 0.7rem; letter-spacing:3px; color:var(--muted); text-transform:uppercase; font-family:'JetBrains Mono',monospace; }
+  .event-row-info h3 { font-family: 'Bebas Neue', sans-serif; font-size:1.6rem; letter-spacing:1px; }
+  .event-row-info p { color:var(--muted); font-size:0.82rem; margin-top:0.4rem; }
+  .event-row-info .tags { display:flex; gap:0.5rem; margin-top:0.8rem; flex-wrap:wrap; }
+  .tag-pill {
+    font-size:0.6rem; letter-spacing:1.5px; text-transform:uppercase;
+    padding:0.2rem 0.6rem;
+    background: rgba(255,140,66,0.1);
+    border:1px solid rgba(255,140,66,0.2);
+    color: var(--accent2);
+    font-family:'JetBrains Mono',monospace;
+  }
+  .event-row-action { display:flex; flex-direction:column; align-items:flex-end; gap:0.8rem; }
+  .event-row-price {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    color: var(--gold);
+  }
+
+  /* ─── SCHEDULE PAGE ─── */
+  .schedule-container { padding: 3rem 4rem; }
+  .day-tabs {
+    display:flex; gap:2px; margin-bottom: 3rem;
+  }
+  .day-tab {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.2rem 2rem;
+    cursor:pointer;
+    transition: all 0.2s;
+    text-align:center;
+    min-width: 120px;
+  }
+  .day-tab .day-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing:1px;
+    color: var(--muted);
+  }
+  .day-tab .day-date {
+    font-family: 'JetBrains Mono', monospace;
+    font-size:0.62rem;
+    letter-spacing:1px;
+    color: var(--muted);
+    margin-top:0.3rem;
+  }
+  .day-tab.active { background: var(--accent); border-color:var(--accent); }
+  .day-tab.active .day-name, .day-tab.active .day-date { color:#fff; }
+
+  .schedule-grid { display:grid; gap:2px; }
+  .schedule-item {
+    display:grid;
+    grid-template-columns: 100px 4px 1fr;
+    gap: 1.5rem;
+    align-items:start;
+    min-height:80px;
+  }
+  .sch-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    padding-top:1.5rem;
+    text-align:right;
+  }
+  .sch-line {
+    width:4px;
+    background: var(--border);
+    position:relative;
+    min-height: 80px;
+  }
+  .sch-line::before {
+    content:'';
+    position:absolute; top:1.5rem; left:50%; transform:translateX(-50%);
+    width:12px; height:12px;
+    border:2px solid var(--accent);
+    background: var(--bg);
+    border-radius:50%;
+  }
+  .sch-content {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.5rem 2rem;
+    margin-bottom: 2px;
+  }
+  .sch-content.highlight { border-color: rgba(255,60,60,0.4); background: rgba(255,60,60,0.04); }
+  .sch-category {
+    font-family: 'JetBrains Mono', monospace;
+    font-size:0.6rem; letter-spacing:2px;
+    text-transform:uppercase; color: var(--accent);
+    margin-bottom:0.5rem;
+  }
+  .sch-title { font-family:'Bebas Neue',sans-serif; font-size:1.3rem; letter-spacing:1px; }
+  .sch-speaker { color:var(--muted); font-size:0.82rem; margin-top:0.4rem; }
+  .sch-room {
+    display:inline-block; margin-top:0.8rem;
+    font-family:'JetBrains Mono',monospace; font-size:0.62rem;
+    padding:0.2rem 0.5rem; border:1px solid var(--border);
+    color:var(--muted); letter-spacing:1px; text-transform:uppercase;
+  }
+
+  /* ─── REGISTER PAGE ─── */
+  .register-container {
+    padding: 3rem 4rem;
+    display:grid;
+    grid-template-columns: 1fr 400px;
+    gap: 4rem;
+    align-items:start;
+  }
+  .register-form {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 3rem;
+  }
+  .form-section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing:1px;
+    margin-bottom:1.5rem;
+    padding-bottom:1rem;
+    border-bottom: 1px solid var(--border);
+    color:var(--accent);
+  }
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.2rem; margin-bottom:1.2rem; }
+  .form-full { grid-column: span 2; }
+  .form-group { display:flex; flex-direction:column; gap:0.5rem; }
+  .form-group label {
+    font-size:0.68rem; letter-spacing:2px;
+    text-transform:uppercase; color:var(--muted);
+    font-family:'JetBrains Mono',monospace;
+  }
+  .form-group input, .form-group select, .form-group textarea {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.9rem 1.1rem;
+    font-size: 0.9rem;
+    font-family: 'DM Sans', sans-serif;
+    outline:none;
+    transition: border-color 0.2s;
+    appearance:none; -webkit-appearance:none;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: var(--accent);
+  }
+  .form-group textarea { resize:vertical; min-height:100px; }
+  .form-group select option { background: var(--bg); }
+  .form-submit {
+    width:100%;
+    background: var(--accent);
+    color:#fff;
+    border:none; cursor:pointer;
+    padding:1.2rem;
+    font-size:0.8rem; letter-spacing:3px;
+    text-transform:uppercase; font-weight:600;
+    font-family:'DM Sans',sans-serif;
+    transition: all 0.2s;
+    margin-top:1.5rem;
+  }
+  .form-submit:hover { background:#e02020; transform:translateY(-2px); box-shadow:var(--glow); }
+
+  .register-sidebar { display:flex; flex-direction:column; gap:1.5rem; position:sticky; top:100px; }
+  .sidebar-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2rem;
+  }
+  .sidebar-card h4 {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:1.2rem; letter-spacing:1px;
+    margin-bottom:1.2rem;
+    padding-bottom:0.8rem;
+    border-bottom:1px solid var(--border);
+  }
+  .ticket-option {
+    padding:1.2rem;
+    border: 1px solid var(--border);
+    margin-bottom:0.8rem;
+    cursor:pointer;
+    transition: all 0.2s;
+  }
+  .ticket-option:hover, .ticket-option.selected {
+    border-color: var(--accent);
+    background: rgba(255,60,60,0.05);
+  }
+  .ticket-name { font-weight:500; font-size:0.9rem; }
+  .ticket-price { font-family:'Bebas Neue',sans-serif; font-size:1.8rem; color:var(--gold); }
+  .ticket-perks { font-size:0.75rem; color:var(--muted); margin-top:0.5rem; line-height:1.5; }
+
+  /* Success message */
+  .success-msg {
+    display:none;
+    background: rgba(50,200,100,0.1);
+    border: 1px solid rgba(50,200,100,0.3);
+    padding: 1.5rem 2rem;
+    color: #50c864;
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.82rem;
+    letter-spacing:1px;
+    margin-top:1rem;
+    text-align:center;
+  }
+
+  /* ─── CONTACT PAGE ─── */
+  .contact-container {
+    padding: 3rem 4rem;
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+  }
+  .contact-info { display:flex; flex-direction:column; gap:2rem; }
+  .contact-info h2 {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:3rem; letter-spacing:2px;
+  }
+  .contact-info p { color:var(--muted); line-height:1.7; }
+  .contact-item {
+    display:flex; gap:1.5rem; align-items:flex-start;
+    padding:1.5rem;
+    background:var(--surface);
+    border:1px solid var(--border);
+  }
+  .contact-icon {
+    width:40px; height:40px;
+    background: rgba(255,60,60,0.1);
+    border:1px solid rgba(255,60,60,0.2);
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+    font-size:1rem;
+  }
+  .contact-item-text h5 {
+    font-size:0.7rem; letter-spacing:2px; text-transform:uppercase;
+    color:var(--muted); font-family:'JetBrains Mono',monospace;
+    margin-bottom:0.4rem;
+  }
+  .contact-item-text p { color:var(--text); font-size:0.9rem; }
+  .whatsapp-btn {
+    display:inline-flex; align-items:center; gap:0.8rem;
+    background: #25D366;
+    color:#fff;
+    padding:1rem 2rem;
+    text-decoration:none;
+    font-weight:600; font-size:0.85rem;
+    letter-spacing:1px;
+    transition: all 0.2s;
+    margin-top:0.5rem;
+  }
+  .whatsapp-btn:hover { background:#1db954; transform:translateY(-2px); }
+  .whatsapp-icon { width:22px; height:22px; fill:#fff; }
+
+  .contact-form-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 3rem;
+  }
+
+  /* FOOTER */
+  footer {
+    padding: 3rem 4rem;
+    border-top: 1px solid var(--border);
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top: 4rem;
+  }
+  footer .logo {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:1.5rem; letter-spacing:4px; color:var(--accent);
+  }
+  footer .logo span { color:var(--muted); }
+  footer p { font-size:0.75rem; color:var(--muted); }
+
+  /* PAGE COUNTDOWN (schedule/events) */
+  .page-countdown {
+    display:flex; gap:2px; margin-top:2rem;
+  }
+  .pcd-unit {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 0.8rem 1.2rem;
+    text-align:center;
+    min-width:70px;
+  }
+  .pcd-unit .num {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:2rem; color:var(--accent); line-height:1;
+  }
+  .pcd-unit .label {
+    font-size:0.55rem; letter-spacing:2px; text-transform:uppercase;
+    color:var(--muted); font-family:'JetBrains Mono',monospace;
+    margin-top:0.2rem;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display:none; }
+    .hero { padding: 4rem 1.5rem; }
+    .hero-countdown { position:static; margin-top:3rem; }
+    .stats-bar { grid-template-columns:1fr 1fr; margin:0 1.5rem; }
+    .section { padding: 4rem 1.5rem; }
+    .events-grid { grid-template-columns:1fr; }
+    .register-container { grid-template-columns:1fr; }
+    .contact-container { grid-template-columns:1fr; }
+    .page-hero { padding: 3rem 1.5rem 2rem; }
+    .filter-bar, .events-list, .schedule-container { padding: 2rem 1.5rem; }
+    .event-row { grid-template-columns:80px 1fr; }
+    .event-row-action { display:none; }
+    footer { flex-direction:column; gap:1rem; text-align:center; padding:2rem 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">NEX<span>US</span></div>
+  <ul class="nav-links">
+    <li><a href="#" class="active" onclick="showPage('home',this)">Home</a></li>
+    <li><a href="#" onclick="showPage('events',this)">Events</a></li>
+    <li><a href="#" onclick="showPage('schedule',this)">Schedule</a></li>
+    <li><a href="#" onclick="showPage('register',this)">Register</a></li>
+    <li><a href="#" onclick="showPage('contact',this)">Contact</a></li>
+  </ul>
+  <a href="#" class="nav-cta" onclick="showPage('register',null);return false;">Get Tickets</a>
+</nav>
+
+<!-- ═══════════════ HOME PAGE ═══════════════ -->
+<div id="home" class="page active">
+  <section class="hero">
+    <div class="hero-grid"></div>
+    <div class="hero-badge">▶ Annual Tech Conference 2025</div>
+    <h1>
+      <span class="line1">WHERE IDEAS</span><br>
+      <span class="line2">IGNITE</span>
+    </h1>
+    <p class="hero-sub">Three days of breakthrough talks, hands-on workshops, and unparalleled networking. Join 5,000+ innovators shaping tomorrow.</p>
+    <div class="hero-btns">
+      <a href="#" class="btn-primary" onclick="showPage('register',null);return false;">Register Now</a>
+      <a href="#" class="btn-outline" onclick="showPage('events',null);return false;">View Events</a>
+    </div>
+    <div class="hero-countdown" id="heroCountdown">
+      <div class="cd-unit"><div class="num" id="hDays">00</div><div class="label">Days</div></div>
+      <div class="cd-unit"><div class="num" id="hHours">00</div><div class="label">Hours</div></div>
+      <div class="cd-unit"><div class="num" id="hMins">00</div><div class="label">Mins</div></div>
+      <div class="cd-unit"><div class="num" id="hSecs">00</div><div class="label">Secs</div></div>
+    </div>
+  </section>
+
+  <div class="stats-bar">
+    <div class="stat-item"><div class="stat-num">5K+</div><div class="stat-label">Attendees</div></div>
+    <div class="stat-item"><div class="stat-num">120</div><div class="stat-label">Speakers</div></div>
+    <div class="stat-item"><div class="stat-num">48</div><div class="stat-label">Sessions</div></div>
+    <div class="stat-item"><div class="stat-num">3</div><div class="stat-label">Days</div></div>
+  </div>
+
+  <section class="section">
+    <div class="section-header">
+      <span class="section-tag">// Featured</span>
+      <h2 class="section-title">Upcoming Events</h2>
+      <div class="section-line"></div>
+    </div>
+    <div class="events-grid">
+      <div class="event-card" onclick="showPage('register',null)">
+        <span class="event-tag">Keynote</span>
+        <div class="event-date">JUL 14, 2025 · 09:00 AM</div>
+        <h3 class="event-title">The Future of AI Infrastructure</h3>
+        <p class="event-desc">Explore how next-gen AI systems are reshaping cloud architecture and enterprise computing at scale.</p>
+        <div class="event-meta">
+          <span>📍 Main Hall</span>
+          <span>⏱ 2 hrs</span>
+          <span>👥 2,500 seats</span>
+        </div>
+      </div>
+      <div class="event-card" onclick="showPage('register',null)">
+        <span class="event-tag">Workshop</span>
+        <div class="event-date">JUL 15, 2025 · 02:00 PM</div>
+        <h3 class="event-title">Hands-On with LLMs</h3>
+        <p class="event-desc">Build, fine-tune and deploy large language models. Bring your laptop for this intensive deep-dive session.</p>
+        <div class="event-meta">
+          <span>📍 Lab B</span>
+          <span>⏱ 3 hrs</span>
+          <span>👥 80 seats</span>
+        </div>
+      </div>
+      <div class="event-card" onclick="showPage('register',null)">
+        <span class="event-tag">Panel</span>
+        <div class="event-date">JUL 16, 2025 · 11:00 AM</div>
+        <h3 class="event-title">Web3 & Decentralized Systems</h3>
+        <p class="event-desc">Industry leaders debate the real-world applications, limitations and future trajectory of blockchain tech.</p>
+        <div class="event-meta">
+          <span>📍 Arena</span>
+          <span>⏱ 90 min</span>
+          <span>👥 1,200 seats</span>
+        </div>
+      </div>
+    </div>
+  </section>
+  <footer>
+    <div class="logo">NEX<span>US</span></div>
+    <p>© 2025 Nexus Events. All rights reserved.</p>
+    <a href="https://wa.me/919952998756" class="whatsapp-btn" target="_blank">
+      <svg class="whatsapp-icon" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+      Chat on WhatsApp
+    </a>
+  </footer>
+</div>
+
+<!-- ═══════════════ EVENTS PAGE ═══════════════ -->
+<div id="events" class="page">
+  <div class="page-hero">
+    <div class="page-hero-tag">// All Events</div>
+    <h1>EVENTS<br><span style="color:var(--accent)">LINEUP</span></h1>
+    <p>Explore 48 sessions across technology, design, business and innovation. Filter by category to find your perfect sessions.</p>
+  </div>
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterEvents('all',this)">All</button>
+    <button class="filter-btn" onclick="filterEvents('keynote',this)">Keynote</button>
+    <button class="filter-btn" onclick="filterEvents('workshop',this)">Workshop</button>
+    <button class="filter-btn" onclick="filterEvents('panel',this)">Panel</button>
+    <button class="filter-btn" onclick="filterEvents('networking',this)">Networking</button>
+  </div>
+  <div class="events-list" id="eventsList">
+    <div class="event-row" data-cat="keynote">
+      <div class="event-row-date"><div class="day">14</div><div class="month">Jul</div></div>
+      <div class="event-row-info">
+        <h3>The Future of AI Infrastructure</h3>
+        <p>Dr. Sarah Chen, CTO at NeuralBase — Main Hall, 9:00 AM</p>
+        <div class="tags"><span class="tag-pill">Keynote</span><span class="tag-pill">AI</span></div>
+      </div>
+      <div class="event-row-action">
+        <div class="event-row-price">₹2,500</div>
+        <button class="btn-primary" onclick="showPage('register',null)">Register</button>
+      </div>
+    </div>
+    <div class="event-row" data-cat="workshop">
+      <div class="event-row-date"><div class="day">14</div><div class="month">Jul</div></div>
+      <div class="event-row-info">
+        <h3>Hands-On with LLMs</h3>
+        <p>Priya Nair, ML Engineer — Lab B, 2:00 PM</p>
+        <div class="tags"><span class="tag-pill">Workshop</span><span class="tag-pill">NLP</span></div>
+      </div>
+      <div class="event-row-action">
+        <div class="event-row-price">₹1,800</div>
+        <button class="btn-primary" onclick="showPage('register',null)">Register</button>
+      </div>
+    </div>
+    <div class="event-row" data-cat="panel">
+      <div class="event-row-date"><div class="day">15</div><div class="month">Jul</div></div>
+      <div class="event-row-info">
+        <h3>Web3 & Decentralized Systems</h3>
+        <p>Panel of 5 leaders — Arena, 11:00 AM</p>
+        <div class="tags"><span class="tag-pill">Panel</span><span class="tag-pill">Blockchain</span></div>
+      </div>
+      <div class="event-row-action">
+        <div class="event-row-price">FREE</div>
+        <button class="btn-primary" onclick="showPage('register',null)">Register</button>
+      </div>
+    </div>
+    <div class="event-row" data-cat="networking">
+      <div class="event-row-date"><div class="day">15</div><div class="month">Jul</div></div>
+      <div class="event-row-info">
+        <h3>Founder Mixer & Networking Night</h3>
+        <p>Rooftop Lounge — Terrace Level, 7:00 PM</p>
+        <div class="tags"><span class="tag-pill">Networking</span><span class="tag-pill">Startup</span></div>
+      </div>
+      <div class="event-row-action">
+        <div class="event-row-price">₹500</div>
+        <button class="btn-primary" onclick="showPage('register',null)">Register</button>
+      </div>
+    </div>
+    <div class="event-row" data-cat="keynote">
+      <div class="event-row-date"><div class="day">16</div><div class="month">Jul</div></div>
+      <div class="event-row-info">
+        <h3>Design Systems at Scale</h3>
+        <p>Alex Rivera, Head of Design at Meta — Stage 2, 10:00 AM</p>
+        <div class="tags"><span class="tag-pill">Keynote</span><span class="tag-pill">Design</span></div>
+      </div>
+      <div class="event-row-action">
+        <div class="event-row-price">₹2,500</div>
+        <button class="btn-primary" onclick="showPage('register',null)">Register</button>
+      </div>
+    </div>
+    <div class="event-row" data-cat="workshop">
+      <div class="event-row-date"><div class="day">16</div><div class="month">Jul</div></div>
+      <div class="event-row-info">
+        <h3>Cloud Native Architecture Workshop</h3>
+        <p>Karthik Rajan, AWS — Lab A, 2:00 PM</p>
+        <div class="tags"><span class="tag-pill">Workshop</span><span class="tag-pill">DevOps</span></div>
+      </div>
+      <div class="event-row-action">
+        <div class="event-row-price">₹1,200</div>
+        <button class="btn-primary" onclick="showPage('register',null)">Register</button>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <div class="logo">NEX<span>US</span></div>
+    <p>© 2025 Nexus Events. All rights reserved.</p>
+    <p style="font-size:0.75rem;color:var(--muted)">48 Sessions · 3 Days · 120 Speakers</p>
+  </footer>
+</div>
+
+<!-- ═══════════════ SCHEDULE PAGE ═══════════════ -->
+<div id="schedule" class="page">
+  <div class="page-hero">
+    <div class="page-hero-tag">// Full Schedule</div>
+    <h1>CONFERENCE<br><span style="color:var(--accent)">SCHEDULE</span></h1>
+    <div class="page-countdown" id="pageCountdown">
+      <div class="pcd-unit"><div class="num" id="pDays">00</div><div class="label">Days</div></div>
+      <div class="pcd-unit"><div class="num" id="pHours">00</div><div class="label">Hours</div></div>
+      <div class="pcd-unit"><div class="num" id="pMins">00</div><div class="label">Mins</div></div>
+      <div class="pcd-unit"><div class="num" id="pSecs">00</div><div class="label">Secs</div></div>
+    </div>
+  </div>
+  <div class="schedule-container">
+    <div class="day-tabs">
+      <div class="day-tab active" onclick="switchDay(1,this)"><div class="day-name">Day 1</div><div class="day-date">Jul 14</div></div>
+      <div class="day-tab" onclick="switchDay(2,this)"><div class="day-name">Day 2</div><div class="day-date">Jul 15</div></div>
+      <div class="day-tab" onclick="switchDay(3,this)"><div class="day-name">Day 3</div><div class="day-date">Jul 16</div></div>
+    </div>
+
+    <div id="day1" class="schedule-grid">
+      <div class="schedule-item">
+        <div class="sch-time">08:00</div>
+        <div class="sch-line"></div>
+        <div class="sch-content"><div class="sch-category">Registration</div><div class="sch-title">Badge Pickup & Welcome Breakfast</div><span class="sch-room">Foyer</span></div>
+      </div>
+      <div class="schedule-item">
+        <div class="sch-time">09:00</div>
+        <div class="sch-line"></div>
+        <div class="sch-content highlight"><div class="sch-category">Keynote</div><div class="sch-title">The Future of AI Infrastructure</div><div class="sch-speaker">Dr. Sarah Chen</div><span class="sch-room">Main Hall</span></div>
+      </div>
+      <div class="schedule-item">
+        <div class="sch-time">11:00</div>
+        <div class="sch-line"></div>
+        <div class="sch-content"><div class="sch-category">Workshop</div><div class="sch-title">Parallel Workshops (6 tracks)</div><span class="sch-room">Labs A–F</span></div>
+      </div>
+      <div class="schedule-item">
+        <div class="sch-time">13:00</div>
+        <div class="sch-line"></div>
+        <div class="sch-content"><div class="sch-category">Break</div><div class="sch-title">Networking Lunch</div><span class="sch-room">Garden Terrace</span></div>
+      </div>
+      <div class="schedule-item">
+        <div class="sch-time">14:00</div>
+        <div class="sch-line"></div>
+        <div class="sch-content highlight"><div class="sch-category">Workshop</div><div class="sch-title">Hands-On with LLMs</div><div class="sch-speaker">Priya Nair, ML Engineer</div><span class="sch-room">Lab B</span></div>
+      </div>
+      <div class="schedule-item">
+        <div class="sch-time">17:00</div>
+        <div class="sch-line"></div>
+        <div class="sch-content"><div class="sch-category">Closing</div><div class="sch-title">Day 1 Wrap-Up & Q&A</div><span class="sch-room">Main Hall</span></div>
+      </div>
+    </div>
+
+    <div id="day2" class="schedule-grid" style="display:none">
+      <div class="schedule-item">
+        <div class="sch-time">09:00</div>
+        <div class="sch-line"></div>
+        <div class="sch-content highlight"><div class="sch-category">Panel</div><div class="sch-title">Web3 & Decentralized Systems</div><div class="sch-speaker">5-Member Panel</div><span class="sch-room">Arena</span></div>
+      </div>
+      <div class="schedule-item">
+        <div class="sch-time">11:30</div>
+        <div class="sch-line"></div>
+        <div class="sch-content"><div class="sch-category">Talk</div><div class="sch-title">Quantum Computing: Where Are We Now?</div><div class="sch-speaker">Prof. Amir Hassan</div><span class="sch-room">Stage 2</span></div>
+      </div>
+      <div class="schedule-item">
+        <div class="sch-time">13:00</div>
+        <div class="sch-line"></div>
+        <div class="sch-content"><div class="sch-category">Break</div><div class="sch-title">Sponsored Lunch + Exhibition</div><span class="sch-room">Exhibition Hall</span></div>
+      </div>
+      <div class="schedule-item">
+        <div class="sch-time">14:30</div>
+        <div class="sch-line"></div>
+        <div class="sch-content"><div class="sch-category">Workshop</div><div class="sch-title">Prompt Engineering Masterclass</div><span class="sch-room">Lab C</span></div>
+      </div>
+      <div class="schedule-item">
+        <div class="sch-time">19:00</div>
+        <div class="sch-line"></div>
+        <div class="sch-content highlight"><div class="sch-category">Networking</div><div class="sch-title">Founder Mixer & Networking Night</div><span class="sch-room">Rooftop Terrace</span></div>
+      </div>
+    </div>
+
+    <div id="day3" class="schedule-grid" style="display:none">
+      <div class="schedule-item">
+        <div class="sch-time">09:30</div>
+        <div class="sch-line"></div>
+        <div class="sch-content highlight"><div class="sch-category">Keynote</div><div class="sch-title">Design Systems at Scale</div><div class="sch-speaker">Alex Rivera, Meta</div><span class="sch-room">Stage 2</span></div>
+      </div>
+      <div class="schedule-item">
+        <div class="sch-time">11:00</div>
+        <div class="sch-line"></div>
+        <div class="sch-content"><div class="sch-category">Panel</div><div class="sch-title">The Ethics of AI — Where Do We Draw the Line?</div><span class="sch-room">Main Hall</span></div>
+      </div>
+      <div class="schedule-item">
+        <div class="sch-time">13:00</div>
+        <div class="sch-line"></div>
+        <div class="sch-content"><div class="sch-category">Break</div><div class="sch-title">Farewell Lunch</div><span class="sch-room">Garden Terrace</span></div>
+      </div>
+      <div class="schedule-item">
+        <div class="sch-time">14:00</div>
+        <div class="sch-line"></div>
+        <div class="sch-content highlight"><div class="sch-category">Workshop</div><div class="sch-title">Cloud Native Architecture Workshop</div><div class="sch-speaker">Karthik Rajan, AWS</div><span class="sch-room">Lab A</span></div>
+      </div>
+      <div class="schedule-item">
+        <div class="sch-time">17:00</div>
+        <div class="sch-line"></div>
+        <div class="sch-content"><div class="sch-category">Closing</div><div class="sch-title">Awards Ceremony & Conference Close</div><span class="sch-room">Main Hall</span></div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <div class="logo">NEX<span>US</span></div>
+    <p>© 2025 Nexus Events. All rights reserved.</p>
+  </footer>
+</div>
+
+<!-- ═══════════════ REGISTER PAGE ═══════════════ -->
+<div id="register" class="page">
+  <div class="page-hero">
+    <div class="page-hero-tag">// Registration</div>
+    <h1>SECURE YOUR<br><span style="color:var(--accent)">SEAT</span></h1>
+    <p>Join 5,000+ innovators. Fill in your details and choose your pass. Confirmation will be sent to your email.</p>
+  </div>
+  <div class="register-container">
+    <div>
+      <div class="register-form">
+        <div class="form-section-title">Personal Information</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>First Name *</label>
+            <input type="text" id="firstName" placeholder="Arjun" required>
+          </div>
+          <div class="form-group">
+            <label>Last Name *</label>
+            <input type="text" id="lastName" placeholder="Kumar" required>
+          </div>
+          <div class="form-group">
+            <label>Email Address *</label>
+            <input type="email" id="email" placeholder="arjun@company.com" required>
+          </div>
+          <div class="form-group">
+            <label>Phone Number *</label>
+            <input type="tel" id="phone" placeholder="+91 9952998756" required>
+          </div>
+          <div class="form-group">
+            <label>Company / Organization</label>
+            <input type="text" id="company" placeholder="Nexus Labs">
+          </div>
+          <div class="form-group">
+            <label>Job Title</label>
+            <input type="text" id="jobTitle" placeholder="Software Engineer">
+          </div>
+          <div class="form-group form-full">
+            <label>Select Event *</label>
+            <select id="eventSelect">
+              <option value="">— Choose an event —</option>
+              <option value="ai-infra">The Future of AI Infrastructure (Jul 14)</option>
+              <option value="llm-workshop">Hands-On with LLMs (Jul 14)</option>
+              <option value="web3-panel">Web3 & Decentralized Systems (Jul 15)</option>
+              <option value="founder-mixer">Founder Mixer & Networking Night (Jul 15)</option>
+              <option value="design-systems">Design Systems at Scale (Jul 16)</option>
+              <option value="cloud-native">Cloud Native Architecture Workshop (Jul 16)</option>
+              <option value="full-pass">Full 3-Day Pass</option>
+            </select>
+          </div>
+          <div class="form-group form-full">
+            <label>Dietary Requirements / Special Needs</label>
+            <textarea id="dietary" placeholder="Vegetarian, wheelchair access, etc."></textarea>
+          </div>
+          <div class="form-group form-full">
+            <label>How did you hear about us?</label>
+            <select id="source">
+              <option value="">— Select —</option>
+              <option>Social Media</option>
+              <option>Email Newsletter</option>
+              <option>Colleague / Friend</option>
+              <option>Company Website</option>
+              <option>Google Search</option>
+              <option>WhatsApp</option>
+            </select>
+          </div>
+        </div>
+        <button class="form-submit" onclick="submitRegistration()">Complete Registration →</button>
+        <div class="success-msg" id="successMsg">
+          ✓ Registration Successful! Check your email for confirmation.
+        </div>
+      </div>
+    </div>
+
+    <div class="register-sidebar">
+      <div class="sidebar-card">
+        <h4>Choose Your Pass</h4>
+        <div class="ticket-option selected" onclick="selectTicket(this,'day')">
+          <div class="ticket-name">Single Day Pass</div>
+          <div class="ticket-price">₹2,500</div>
+          <div class="ticket-perks">Access to one full day · Lunch included · Digital materials</div>
+        </div>
+        <div class="ticket-option" onclick="selectTicket(this,'full')">
+          <div class="ticket-name">Full Conference Pass</div>
+          <div class="ticket-price">₹6,500</div>
+          <div class="ticket-perks">All 3 days · All meals · Networking night · Certificate · Swag kit</div>
+        </div>
+        <div class="ticket-option" onclick="selectTicket(this,'vip')">
+          <div class="ticket-name">VIP Pass</div>
+          <div class="ticket-price">₹12,000</div>
+          <div class="ticket-perks">Everything + Speaker dinner · Front row seats · 1-on-1 sessions · Exclusive lounge</div>
+        </div>
+      </div>
+
+      <div class="sidebar-card">
+        <h4>Event Details</h4>
+        <div style="font-size:0.82rem;color:var(--muted);line-height:1.8">
+          <div style="margin-bottom:0.8rem"><span style="color:var(--text);font-family:'JetBrains Mono',monospace;font-size:0.7rem">📅 DATE</span><br>July 14–16, 2025</div>
+          <div style="margin-bottom:0.8rem"><span style="color:var(--text);font-family:'JetBrains Mono',monospace;font-size:0.7rem">📍 VENUE</span><br>HICC Convention Centre<br>Hyderabad, India</div>
+          <div><span style="color:var(--text);font-family:'JetBrains Mono',monospace;font-size:0.7rem">✉ CONTACT</span><br>events@nexusconf.in</div>
+        </div>
+      </div>
+
+      <div class="sidebar-card" style="border-color:rgba(37,211,102,0.3)">
+        <h4 style="color:#25D366">Need Help?</h4>
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:1rem;line-height:1.6">Have questions about registration or the event? Chat with us instantly on WhatsApp.</p>
+        <a href="https://wa.me/919952998756?text=Hi%2C%20I%20have%20a%20question%20about%20Nexus%20Conference%20registration" 
+           target="_blank" class="whatsapp-btn" style="width:100%;justify-content:center">
+          <svg class="whatsapp-icon" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+          WhatsApp Us
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ CONTACT PAGE ═══════════════ -->
+<div id="contact" class="page">
+  <div class="page-hero">
+    <div class="page-hero-tag">// Get in Touch</div>
+    <h1>CONTACT<br><span style="color:var(--accent)">US</span></h1>
+  </div>
+  <div class="contact-container">
+    <div class="contact-info">
+      <p>We're here to help with any questions about the conference, sponsorships, partnerships, or registration issues.</p>
+      <div class="contact-item">
+        <div class="contact-icon">📍</div>
+        <div class="contact-item-text">
+          <h5>Venue</h5>
+          <p>HICC Convention Centre, Madhapur, Hyderabad — 500081</p>
+        </div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon">✉</div>
+        <div class="contact-item-text">
+          <h5>Email</h5>
+          <p>events@nexusconf.in</p>
+        </div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon">📞</div>
+        <div class="contact-item-text">
+          <h5>Phone</h5>
+          <p>+91 99529 98756</p>
+        </div>
+      </div>
+      <div class="contact-item" style="border-color:rgba(37,211,102,0.3)">
+        <div class="contact-icon" style="background:rgba(37,211,102,0.1);border-color:rgba(37,211,102,0.3)">
+          <svg style="width:20px;height:20px;fill:#25D366" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+        </div>
+        <div class="contact-item-text">
+          <h5>WhatsApp</h5>
+          <p>+91 99529 98756</p>
+          <a href="https://wa.me/919952998756?text=Hi%2C%20I%20have%20a%20question%20about%20Nexus%20Conference" 
+             target="_blank" class="whatsapp-btn" style="margin-top:0.8rem;display:inline-flex">
+            <svg class="whatsapp-icon" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+            Open WhatsApp Chat
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="contact-form-wrap">
+      <div class="form-section-title">Send a Message</div>
+      <div style="display:flex;flex-direction:column;gap:1.2rem">
+        <div class="form-group">
+          <label>Your Name *</label>
+          <input type="text" id="cName" placeholder="Arjun Kumar">
+        </div>
+        <div class="form-group">
+          <label>Email *</label>
+          <input type="email" id="cEmail" placeholder="arjun@email.com">
+        </div>
+        <div class="form-group">
+          <label>Subject</label>
+          <select id="cSubject">
+            <option>General Enquiry</option>
+            <option>Sponsorship</option>
+            <option>Registration Help</option>
+            <option>Speaker Proposal</option>
+            <option>Media / Press</option>
+            <option>Partnership</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Message *</label>
+          <textarea id="cMessage" placeholder="Your message here..." style="min-height:140px"></textarea>
+        </div>
+        <button class="form-submit" onclick="submitContact()">Send Message →</button>
+        <div class="success-msg" id="contactSuccess">
+          ✓ Message received! We'll get back to you within 24 hours.
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <div class="logo">NEX<span>US</span></div>
+    <p>© 2025 Nexus Events. All rights reserved.</p>
+    <a href="https://wa.me/919952998756" class="whatsapp-btn" target="_blank">
+      <svg class="whatsapp-icon" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+      +91 99529 98756
+    </a>
+  </footer>
+</div>
+
+<!-- PHP BACKEND SIMULATION NOTICE -->
+<div id="phpNotice" style="display:none;position:fixed;bottom:2rem;right:2rem;background:var(--surface2);border:1px solid rgba(255,60,60,0.3);padding:1.2rem 1.8rem;z-index:999;max-width:320px;">
+  <div style="font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:var(--accent);letter-spacing:2px;text-transform:uppercase;margin-bottom:0.5rem">PHP Backend (register.php)</div>
+  <div style="font-size:0.78rem;color:var(--muted);line-height:1.6" id="phpLog"></div>
+  <button onclick="document.getElementById('phpNotice').style.display='none'" style="margin-top:0.8rem;background:transparent;border:1px solid var(--border);color:var(--muted);padding:0.3rem 0.8rem;font-size:0.65rem;letter-spacing:1px;cursor:pointer;text-transform:uppercase;font-family:'JetBrains Mono',monospace">Close</button>
+</div>
+
+<script>
+// ── PAGE NAVIGATION ──
+function showPage(id, linkEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  if (linkEl) linkEl.classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ── COUNTDOWN TIMER ──
+const eventDate = new Date('2025-07-14T09:00:00');
+function updateCountdown() {
+  const now = new Date();
+  const diff = eventDate - now;
+  if (diff <= 0) {
+    ['hDays','hHours','hMins','hSecs','pDays','pHours','pMins','pSecs'].forEach(id => {
+      const el = document.getElementById(id); if(el) el.textContent = '00';
+    });
+    return;
+  }
+  const days  = Math.floor(diff / 86400000);
+  const hours = Math.floor((diff % 86400000) / 3600000);
+  const mins  = Math.floor((diff % 3600000) / 60000);
+  const secs  = Math.floor((diff % 60000) / 1000);
+  const pad = n => String(n).padStart(2,'0');
+  ['hDays','pDays'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent=pad(days); });
+  ['hHours','pHours'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent=pad(hours); });
+  ['hMins','pMins'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent=pad(mins); });
+  ['hSecs','pSecs'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent=pad(secs); });
+}
+updateCountdown();
+setInterval(updateCountdown, 1000);
+
+// ── FILTER EVENTS ──
+function filterEvents(cat, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.event-row').forEach(row => {
+    if (cat === 'all' || row.dataset.cat === cat) row.style.display = '';
+    else row.style.display = 'none';
+  });
+}
+
+// ── SCHEDULE TABS ──
+function switchDay(day, tab) {
+  document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  ['day1','day2','day3'].forEach((id,i) => {
+    document.getElementById(id).style.display = (i+1 === day) ? 'grid' : 'none';
+  });
+}
+
+// ── TICKET SELECTION ──
+function selectTicket(el, type) {
+  document.querySelectorAll('.ticket-option').forEach(t => t.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+// ── REGISTRATION (simulates PHP backend) ──
+function submitRegistration() {
+  const firstName = document.getElementById('firstName').value.trim();
+  const lastName  = document.getElementById('lastName').value.trim();
+  const email     = document.getElementById('email').value.trim();
+  const phone     = document.getElementById('phone').value.trim();
+  const event     = document.getElementById('eventSelect').value;
+  const company   = document.getElementById('company').value.trim();
+  const jobTitle  = document.getElementById('jobTitle').value.trim();
+
+  if (!firstName || !lastName || !email || !phone || !event) {
+    alert('Please fill in all required fields.');
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    alert('Please enter a valid email address.');
+    return;
+  }
+
+  // Simulate PHP backend
+  const participant = { firstName, lastName, email, phone, company, jobTitle, event, registeredAt: new Date().toISOString() };
+  const existing = JSON.parse(localStorage.getItem('nexus_participants') || '[]');
+  existing.push(participant);
+  localStorage.setItem('nexus_participants', JSON.stringify(existing));
+
+  // Show PHP simulation notice
+  document.getElementById('phpLog').innerHTML =
+    `<b>POST</b> /register.php<br>` +
+    `<span style="color:#50c864">✓ INSERT INTO participants</span><br>` +
+    `Name: ${firstName} ${lastName}<br>` +
+    `Email: ${email}<br>` +
+    `Event: ${event}<br>` +
+    `<span style="color:var(--gold)">Total registered: ${existing.length}</span>`;
+  document.getElementById('phpNotice').style.display = 'block';
+
+  document.getElementById('successMsg').style.display = 'block';
+
+  // Clear form
+  ['firstName','lastName','email','phone','company','jobTitle','dietary'].forEach(id => {
+    const el = document.getElementById(id); if(el) el.value='';
+  });
+  document.getElementById('eventSelect').value = '';
+  document.getElementById('source').value = '';
+}
+
+// ── CONTACT FORM ──
+function submitContact() {
+  const name    = document.getElementById('cName').value.trim();
+  const email   = document.getElementById('cEmail').value.trim();
+  const message = document.getElementById('cMessage').value.trim();
+  if (!name || !email || !message) { alert('Please fill in all required fields.'); return; }
+  document.getElementById('contactSuccess').style.display = 'block';
+  document.getElementById('cName').value = '';
+  document.getElementById('cEmail').value = '';
+  document.getElementById('cMessage').value = '';
+}
+</script>
+</body>
+</html>
